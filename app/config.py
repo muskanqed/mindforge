@@ -1,4 +1,5 @@
 import os
+from google import genai
 from dotenv import load_dotenv
 from mem0 import Memory
 
@@ -8,6 +9,8 @@ google_api_key = os.getenv("GOOGLE_API_KEY")
 
 if not google_api_key:
     raise ValueError("GOOGLE_API_KEY is missing from .env")
+
+gemini_client = genai.Client(api_key=google_api_key)
 
 config = {
     "llm": {
