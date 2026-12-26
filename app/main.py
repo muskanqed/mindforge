@@ -1,15 +1,20 @@
-
+from app.config import gemini_client
 from app.services.memory_service import memory_service
+from app.services.chat_service import ChatService
 
 
 USER_ID = "mindforge-demo-user"
 
 
+chat_service = ChatService(
+    gemini_client=gemini_client,
+    memory_service=memory_service,
+)
+
+
 def main():
-    print("\nMindforge Memory System")
-    print("Enter a message to save it as a memory.")
-    print("Use /search <query> to search memories.")
-    print("Use /exit to quit.\n")
+    print("\n===== Mindforge AI Assistant =====")
+    print("Type /exit to quit.\n")
 
     while True:
         user_input = input("You: ").strip()
@@ -18,43 +23,19 @@ def main():
             continue
 
         if user_input.lower() == "/exit":
-            print("Goodbye!")
+            print("Mindforge: Goodbye!")
             break
 
-        if user_input.startswith("/search "):
-            query = user_input[len("/search "):].strip()
-
-            try:
-                results = memory_service.search_memory(
-                    query=query,
-                    user_id=USER_ID,
-                    limit=5
-                )
-
-                print("\nRetrieved memories:")
-                print(results)
-
-            except Exception as error:
-                print(f"Search failed: {error}")
-
-            continue
-
         try:
-            result = memory_service.add_memory(
-                messages=[
-                    {
-                        "role": "user",
-                        "content": user_input
-                    }
-                ],
-                user_id=USER_ID
+            response = chat_service.chat(
+                user_message=user_input,
+                user_id=USER_ID,
             )
 
-            print("\nMemory storage result:")
-            print(result)
+            print(f"\nMindforge: {response}\n")
 
         except Exception as error:
-            print(f"Memory storage failed: {error}")
+            print(f"\nError: {error}\n")
 
 
 if __name__ == "__main__":
