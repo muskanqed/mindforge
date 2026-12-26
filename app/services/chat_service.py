@@ -23,6 +23,12 @@ class ChatService:
     def _get_session_history(self, user_id):
         return self.sessions.get(user_id, [])
 
+    def clear_session(self, user_id):
+      if not user_id:
+        raise ValueError("user_id is required")
+
+      self.sessions.pop(user_id, None)
+
     def _format_memories(self, search_result):
         """Convert Mem0 search results into readable text."""
 
@@ -61,7 +67,9 @@ class ChatService:
 
         memory_context = memories if memories else "No relevant memories found."
 
+    
         return f"""
+        
 You are Mindforge, a personal AI assistant.
 
 Instructions:
@@ -151,5 +159,7 @@ ASSISTANT:
 
         except Exception:
             logger.exception("Failed to save user message to memory")
+
+      
 
         return assistant_message
