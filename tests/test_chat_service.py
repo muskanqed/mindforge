@@ -1,4 +1,3 @@
-
 from unittest.mock import Mock
 
 import pytest
@@ -101,3 +100,68 @@ def test_user_message_is_saved_without_assistant_message(dependencies):
 
     assert len(saved_messages) == 1
     assert saved_messages[0]["role"] == "user"
+
+
+def test_chat_includes_retrieved_memories_in_prompt(dependencies):
+    service, gemini, memory = dependencies
+
+    memory.search_memory.return_value = {
+        "results": [{"memory": "The user prefers Python for AI projects."}]
+    }
+
+    service.chat(
+        user_message="Which language do I prefer?",
+        user_id="user-123",
+    )
+
+    prompt = gemini.models.generate_content.call_args.kwargs["contents"]
+
+    assert "The user prefers Python for AI projects." in prompt
+
+
+def test_gemini_failure_does_not_update_session_or_save_memory(dependencies):
+    service, gemini, memory = dependencies
+
+    gemini.models.generate_content.side_effect = RuntimeError(
+        "Gemini API unavailable"
+    )
+
+    with pytest.raises(RuntimeError, match="Gemini API unavailable"):
+        service.chat(
+            user_message="Hello",
+            user_id="user-123",
+        )
+
+    assert service.sessions.get("user-123", []) == []
+    memory.add_memory.assert_not_called()
+
+
+def test_chat_continues_when_qdrant_is_unavailable(dependencies):
+    service, gemini, memory = dependencies
+
+    memory.search_memory.side_effect = ConnectionError(
+        "Qdrant unavailable"
+    )
+
+    response = service.chat(
+        user_message="Hello",
+        user_id="user-123",
+    )
+
+    assert response == gemini.models.generate_content.return_value.text
+    gemini.models.generate_content.assert_called_once()
+
+
+def test_chat_continues_when_memory_storage_fails(dependencies):
+    service, gemini, memory = dependencies
+
+    memory.add_memory.side_effect = ConnectionError(
+        "Qdrant unavailable"
+    )
+
+    response = service.chat(
+        user_message="Hello",
+        user_id="user-123",
+    )
+
+    assert response == gemini.models.generate_content.return_value.text
